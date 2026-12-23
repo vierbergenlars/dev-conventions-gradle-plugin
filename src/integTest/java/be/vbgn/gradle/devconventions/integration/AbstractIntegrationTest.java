@@ -14,6 +14,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -28,10 +30,46 @@ import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameter;
 import org.junit.runners.Parameterized.Parameters;
 
-@RunWith(Parameterized.class)
+@RunWith(Parameterized.class) 
 public abstract class AbstractIntegrationTest {
 
     private static final Pattern DESTFILE_PATTERN = Pattern.compile("(destfile=)([^,]+)");
+
+    private static final Set<String> ALLOWED_ENV_VARS;
+
+    static {
+        Set<String> allowed = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        allowed.addAll(Arrays.asList(
+                // Core Java & Gradle (keep GRADLE_USER_HOME so CI caches still hit)
+                "PATH",
+                "JAVA_HOME",
+                "GRADLE_USER_HOME",
+                "GRADLE_RO_DEP_CACHE",
+
+                // Unix / macOS basics & UTF-8 locale
+                "HOME",
+                "USER",
+                "LOGNAME",
+                "TMPDIR",
+                "LANG",
+                "LC_ALL",
+
+                // Windows essentials (required for Winsock, process spawning, and temp dirs)
+                "SystemRoot",
+                "WINDIR",
+                "COMSPEC",
+                "PATHEXT",
+                "USERPROFILE",
+                "APPDATA",
+                "LOCALAPPDATA",
+                "PROGRAMDATA",
+                "TEMP",
+                "TMP",
+                "NUMBER_OF_PROCESSORS",
+                "PROCESSOR_ARCHITECTURE"
+        ));
+        ALLOWED_ENV_VARS = Collections.unmodifiableSet(allowed);
+    }
 
     protected final Path integrationTests;
 
@@ -71,13 +109,7 @@ public abstract class AbstractIntegrationTest {
         FileUtils.copyDirectory(projectFolder.toFile(), testProjectDir.getRoot());
 
         Map<String, String> env = new HashMap<>(System.getenv());
-        env.keySet().removeIf(key ->
-                key.equals("CI")
-                        || key.startsWith("GITHUB_")
-                        || key.startsWith("GITLAB_")
-                        || key.startsWith("TF_")
-                        || key.startsWith("JENKINS_")
-                        || key.startsWith("BUILDKITE"));
+        env.keySet().removeIf(key -> !isAllowedEnvironmentVariable(key));
 
         GradleRunner gradleRunner = GradleRunner.create()
                 .withPluginClasspath()
@@ -86,15 +118,9 @@ public abstract class AbstractIntegrationTest {
                 .withGradleVersion(gradleVersion)
                 .forwardOutput();
 
-        String projectRoot = Path.of(System.getProperty("user.dir"))
-                .toAbsolutePath()
-                .normalize()
-                .toString()
-                .replace('\\', '/');
-
         List<String> agentOpts = ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
                 .filter(arg -> arg.startsWith("-javaagent:"))
-                .map(arg -> resolveAgentArg(arg, projectRoot))
+                .map(this::resolveAgentArg)
                 .collect(Collectors.toList());
 
         if (!agentOpts.isEmpty()) {
@@ -116,7 +142,11 @@ public abstract class AbstractIntegrationTest {
         return gradleRunner;
     }
 
-    private String resolveAgentArg(String arg, String projectRoot) {
+    protected boolean isAllowedEnvironmentVariable(String key) {
+        return ALLOWED_ENV_VARS.contains(key);
+    }
+
+    private String resolveAgentArg(String arg) {
         Matcher matcher = DESTFILE_PATTERN.matcher(arg);
         if (!matcher.find()) {
             return arg;
@@ -134,7 +164,9 @@ public abstract class AbstractIntegrationTest {
             return arg;
         }
 
-        String resolved = Path.of(projectRoot)
+        String resolved = Path.of(System.getProperty("user.dir"))
+                .toAbsolutePath()
+                .normalize()
                 .resolve(destPath)
                 .normalize()
                 .toString()

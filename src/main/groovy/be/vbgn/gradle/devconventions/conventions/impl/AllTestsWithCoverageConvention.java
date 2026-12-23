@@ -25,7 +25,7 @@ public class AllTestsWithCoverageConvention implements Convention {
                     return;
                 }
 
-                String taskName = toUpperCamelCase(testTask.getName());
+                String taskName = capitalize(testTask.getName());
                 project.getTasks().register("jacoco" + taskName + "Report", JacocoReport.class,
                         jacocoReport -> configureJacoco(project, testTask, jacocoReport));
                 project.getTasks().register("jacoco" + taskName + "CoverageVerification", JacocoCoverageVerification.class,
@@ -52,21 +52,10 @@ public class AllTestsWithCoverageConvention implements Convention {
         }
     }
 
-    private static String toUpperCamelCase(String input) {
+    private static String capitalize(String input) {
         if (input == null || input.isEmpty()) {
             return "";
         }
-        StringBuilder result = new StringBuilder(input.length());
-        boolean capitalizeNext = true;
-        for (int i = 0; i < input.length(); i++) {
-            char c = input.charAt(i);
-            if (Character.isLetterOrDigit(c)) {
-                result.append(capitalizeNext ? Character.toUpperCase(c) : c);
-                capitalizeNext = false;
-            } else {
-                capitalizeNext = true;
-            }
-        }
-        return result.toString();
+        return Character.toUpperCase(input.charAt(0)) + input.substring(1);
     }
 }

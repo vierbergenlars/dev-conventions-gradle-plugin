@@ -4,8 +4,8 @@ plugins {
     id 'be.vbgn.dev-conventions.opinion'
 }
 
-// Reckon is not configured in the build, but is configured by the plugin
-// If it was not configured, it would have thrown an exception that would have failed the build
+// Reckon is configured by the opinion plugin, not explicitly in this build.
+// Without that configuration, Reckon would throw an exception and fail the build.
 println(project.version)
 
 tasks.named('reckonTagCreate') {
