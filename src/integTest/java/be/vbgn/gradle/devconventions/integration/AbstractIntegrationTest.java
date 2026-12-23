@@ -2,7 +2,9 @@ package be.vbgn.gradle.devconventions.integration;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
 import java.net.URISyntaxException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -11,7 +13,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+
 import org.apache.commons.io.FileUtils;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.internal.DefaultGradleRunner;
@@ -24,6 +30,8 @@ import org.junit.runners.Parameterized.Parameters;
 
 @RunWith(Parameterized.class)
 public abstract class AbstractIntegrationTest {
+
+    private static final Pattern DESTFILE_PATTERN = Pattern.compile("(destfile=)([^,]+)");
 
     protected final Path integrationTests;
 
@@ -59,44 +67,79 @@ public abstract class AbstractIntegrationTest {
     @Rule
     public final TemporaryFolder testProjectDir = new TemporaryFolder();
 
-
     protected GradleRunner createGradleRunner(Path projectFolder) throws IOException {
         FileUtils.copyDirectory(projectFolder.toFile(), testProjectDir.getRoot());
 
+        Map<String, String> env = new HashMap<>(System.getenv());
+        env.keySet().removeIf(key ->
+                key.equals("CI")
+                        || key.startsWith("GITHUB_")
+                        || key.startsWith("GITLAB_")
+                        || key.startsWith("TF_")
+                        || key.startsWith("JENKINS_")
+                        || key.startsWith("BUILDKITE"));
+
         GradleRunner gradleRunner = GradleRunner.create()
                 .withPluginClasspath()
-                // This clears all environment variables, including ones set by CI
-                // (Because we do some things with CI detection)
-                .withEnvironment(new HashMap<>())
+                .withEnvironment(env)
                 .withProjectDir(testProjectDir.getRoot())
                 .withGradleVersion(gradleVersion)
                 .forwardOutput();
 
-        // Configure java commandline options so integration tests are run with coverage information
-        // On Windows, ProcessHandle.current().info().arguments() is empty; fall back to commandLine()
-        List<String> rawArgs = ProcessHandle.current().info().arguments()
-                .map(Arrays::asList)
-                .orElseGet(() -> ProcessHandle.current().info().commandLine()
-                        .map(cmd -> Arrays.asList(cmd.split("\\s+")))
-                        .orElse(Collections.emptyList()));
+        String projectRoot = Path.of(System.getProperty("user.dir"))
+                .toAbsolutePath()
+                .normalize()
+                .toString()
+                .replace('\\', '/');
 
-        List<String> agentOpts = rawArgs.stream()
-                .filter(arg -> arg.startsWith("-javaagent"))
-                .map(agent -> agent.replace("build/", System.getProperty("user.dir").replace('\\', '/') + "/build/"))
+        List<String> agentOpts = ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
+                .filter(arg -> arg.startsWith("-javaagent:"))
+                .map(arg -> resolveAgentArg(arg, projectRoot))
                 .collect(Collectors.toList());
-        ((DefaultGradleRunner) gradleRunner).withJvmArguments(agentOpts);
 
-        // Add additional plugins to the classpath
+        if (!agentOpts.isEmpty()) {
+            ((DefaultGradleRunner) gradleRunner).withJvmArguments(agentOpts);
+        }
+
         List<File> pluginClasspath = new ArrayList<>(gradleRunner.getPluginClasspath());
         String additionalClassPaths = System
                 .getProperty("be.vbgn.gradle.devconventions.integration.additionalPluginClasspath");
         if (additionalClassPaths != null && !additionalClassPaths.isEmpty()) {
-            String[] additionalClassPathsSplit = additionalClassPaths.split(java.util.regex.Pattern.quote(File.pathSeparator));
-            pluginClasspath.addAll(Arrays.stream(additionalClassPathsSplit).map(File::new).collect(
-                    Collectors.toSet()));
+            String[] additionalClassPathsSplit = additionalClassPaths.split(
+                    java.util.regex.Pattern.quote(File.pathSeparator));
+            pluginClasspath.addAll(Arrays.stream(additionalClassPathsSplit)
+                    .map(File::new)
+                    .collect(Collectors.toSet()));
         }
         gradleRunner.withPluginClasspath(pluginClasspath);
 
         return gradleRunner;
+    }
+
+    private String resolveAgentArg(String arg, String projectRoot) {
+        Matcher matcher = DESTFILE_PATTERN.matcher(arg);
+        if (!matcher.find()) {
+            return arg;
+        }
+
+        String destfile = matcher.group(2).trim();
+        Path destPath;
+        try {
+            destPath = Path.of(destfile);
+        } catch (InvalidPathException e) {
+            return arg;
+        }
+
+        if (destPath.isAbsolute()) {
+            return arg;
+        }
+
+        String resolved = Path.of(projectRoot)
+                .resolve(destPath)
+                .normalize()
+                .toString()
+                .replace('\\', '/');
+
+        return matcher.replaceFirst(Matcher.quoteReplacement(matcher.group(1) + resolved));
     }
 }
