@@ -14,7 +14,7 @@ class JacocoSonarqubeConvention implements Convention {
                 }
                 project.tasks.withType(JacocoReport.class).configureEach {
                     reports {
-                        xml.enabled = true
+                        xml.required = true
                     }
                 }
             }

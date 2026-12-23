@@ -1,16 +1,16 @@
 plugins {
-    id "base"
-    id "be.vbgn.dev-conventions"
-    id "be.vbgn.dev-conventions.integration.fake-ci-detect"
-    id "be.vbgn.ci-detect"
-    id "java"
+    id 'base'
+    id 'be.vbgn.dev-conventions'
+    id 'be.vbgn.dev-conventions.integration.fake-ci-detect'
+    id 'be.vbgn.ci-detect'
+    id 'java'
 }
 
-task additionalTest(type: Test) {
+tasks.register('additionalTest', Test) {
     testClassesDirs = files()
 }
 
 afterEvaluate {
-    assert tasks.test.maxParallelForks == Runtime.getRuntime().availableProcessors()
-    assert tasks.additionalTest.maxParallelForks == Runtime.getRuntime().availableProcessors()
+    assert tasks.named('test').get().maxParallelForks == Runtime.getRuntime().availableProcessors()
+    assert tasks.named('additionalTest').get().maxParallelForks == Runtime.getRuntime().availableProcessors()
 }

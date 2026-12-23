@@ -12,17 +12,16 @@ class SonarqubeCiDetectConvention implements Convention {
                     project.sonarqube {
                         properties {
                             if (project.ci.isPullRequest()) {
-                                property "sonar.pullrequest.branch", project.ci.branch
-                                property "sonar.pullrequest.key", project.ci.pullRequest
-                                property "sonar.pullrequest.base", project.ci.pullRequestTargetBranch
+                                property "sonar.pullrequest.branch", project.ci.getBranch()
+                                property "sonar.pullrequest.key", project.ci.getPullRequest()
+                                property "sonar.pullrequest.base", project.ci.getPullRequestTargetBranch()
                             } else {
-                                property "sonar.branch.name", project.ci.branch
+                                property "sonar.branch.name", project.ci.getBranch()
                             }
                         }
                     }
                 }
             }
         }
-
     }
 }

@@ -11,7 +11,6 @@ import org.gradle.language.base.plugins.LifecycleBasePlugin;
 import org.gradle.testing.jacoco.tasks.JacocoCoverageVerification;
 import org.gradle.testing.jacoco.tasks.JacocoReport;
 import org.gradle.testing.jacoco.tasks.JacocoReportBase;
-import org.gradle.util.GUtil;
 
 public class AllTestsWithCoverageConvention implements Convention {
 
@@ -26,12 +25,11 @@ public class AllTestsWithCoverageConvention implements Convention {
                     return;
                 }
 
-                String taskName = GUtil.toCamelCase(testTask.getName());
-                project.getTasks().create("jacoco" + taskName + "Report", JacocoReport.class,
+                String taskName = toUpperCamelCase(testTask.getName());
+                project.getTasks().register("jacoco" + taskName + "Report", JacocoReport.class,
                         jacocoReport -> configureJacoco(project, testTask, jacocoReport));
-                project.getTasks()
-                        .create("jacoco" + taskName + "CoverageVerification", JacocoCoverageVerification.class,
-                                coverageVerification -> configureJacoco(project, testTask, coverageVerification));
+                project.getTasks().register("jacoco" + taskName + "CoverageVerification", JacocoCoverageVerification.class,
+                        coverageVerification -> configureJacoco(project, testTask, coverageVerification));
             });
         });
     }
@@ -52,5 +50,23 @@ public class AllTestsWithCoverageConvention implements Convention {
         if (mainSourceSet != null) {
             jacoco.sourceSets(mainSourceSet);
         }
+    }
+
+    private static String toUpperCamelCase(String input) {
+        if (input == null || input.isEmpty()) {
+            return "";
+        }
+        StringBuilder result = new StringBuilder(input.length());
+        boolean capitalizeNext = true;
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (Character.isLetterOrDigit(c)) {
+                result.append(capitalizeNext ? Character.toUpperCase(c) : c);
+                capitalizeNext = false;
+            } else {
+                capitalizeNext = true;
+            }
+        }
+        return result.toString();
     }
 }

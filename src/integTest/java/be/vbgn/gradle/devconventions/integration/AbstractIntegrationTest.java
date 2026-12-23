@@ -38,19 +38,8 @@ public abstract class AbstractIntegrationTest {
     @Parameters(name = "Gradle v{0}")
     public static Collection<Object[]> testData() {
         String[] gradleVersions = new String[]{
-                "6.8.3",
-                "6.7.1",
-                "6.6.1",
-                "6.5.1",
-                "6.4.1",
-                "6.3",
-                "6.2.2",
-                "6.1.1",
-                "6.0.1",
-                "5.6.4",
-                "5.5.1",
-                "5.4.1",
-                "5.3.1",
+                "8.14.9",
+                "9.9.4",
         };
 
         List<Object[]> parameters = new ArrayList<>();
@@ -84,10 +73,16 @@ public abstract class AbstractIntegrationTest {
                 .forwardOutput();
 
         // Configure java commandline options so integration tests are run with coverage information
-        String[] myCommandLine = ProcessHandle.current().info().arguments().get();
-        List<String> agentOpts = Arrays.stream(myCommandLine)
+        // On Windows, ProcessHandle.current().info().arguments() is empty; fall back to commandLine()
+        List<String> rawArgs = ProcessHandle.current().info().arguments()
+                .map(Arrays::asList)
+                .orElseGet(() -> ProcessHandle.current().info().commandLine()
+                        .map(cmd -> Arrays.asList(cmd.split("\\s+")))
+                        .orElse(Collections.emptyList()));
+
+        List<String> agentOpts = rawArgs.stream()
                 .filter(arg -> arg.startsWith("-javaagent"))
-                .map(agent -> agent.replace("build/", System.getProperty("user.dir") + "/build/"))
+                .map(agent -> agent.replace("build/", System.getProperty("user.dir").replace('\\', '/') + "/build/"))
                 .collect(Collectors.toList());
         ((DefaultGradleRunner) gradleRunner).withJvmArguments(agentOpts);
 
@@ -95,12 +90,13 @@ public abstract class AbstractIntegrationTest {
         List<File> pluginClasspath = new ArrayList<>(gradleRunner.getPluginClasspath());
         String additionalClassPaths = System
                 .getProperty("be.vbgn.gradle.devconventions.integration.additionalPluginClasspath");
-        String[] additionalClassPathsSplit = additionalClassPaths.split(":");
-        pluginClasspath.addAll(Arrays.stream(additionalClassPathsSplit).map(File::new).collect(
-                Collectors.toSet()));
+        if (additionalClassPaths != null && !additionalClassPaths.isEmpty()) {
+            String[] additionalClassPathsSplit = additionalClassPaths.split(java.util.regex.Pattern.quote(File.pathSeparator));
+            pluginClasspath.addAll(Arrays.stream(additionalClassPathsSplit).map(File::new).collect(
+                    Collectors.toSet()));
+        }
         gradleRunner.withPluginClasspath(pluginClasspath);
 
         return gradleRunner;
     }
-
 }

@@ -1,6 +1,6 @@
 plugins {
-    id "org.ajoberstar.reckon" version "0.13.2"
-    id "be.vbgn.dev-conventions"
+    id 'org.ajoberstar.reckon' version '1.0.0'
+    id 'be.vbgn.dev-conventions'
 }
 
 // Reckon is not configured here and is not configured by the plugin

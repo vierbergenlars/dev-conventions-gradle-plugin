@@ -1,16 +1,16 @@
 plugins {
-    id "jacoco"
-    id "java"
-    id "org.sonarqube" version "3.0"
-    id "be.vbgn.dev-conventions"
+    id 'jacoco'
+    id 'java'
+    id 'org.sonarqube' version '7.6.0.18749'
+    id 'be.vbgn.dev-conventions'
 }
 
-assert jacocoTestReport.reports.xml.enabled == true
+assert tasks.named('jacocoTestReport').get().reports.xml.required.get() == true
 
 gradle.taskGraph.whenReady { graph ->
-    assert graph.hasTask(jacocoTestReport)
+    assert graph.hasTask(':jacocoTestReport')
 }
 
-tasks.sonarqube {
-    onlyIf({ false })
+tasks.named('sonarqube') {
+    onlyIf { false }
 }

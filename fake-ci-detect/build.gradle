@@ -1,16 +1,19 @@
 plugins {
-    id "java-gradle-plugin"
+    id 'java-gradle-plugin'
 }
 
-sourceCompatibility = 1.8
+group = 'be.vbgn.gradle'
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+}
 
 repositories {
     gradlePluginPortal()
 }
 
 dependencies {
-    compileOnly gradleApi()
-    implementation "be.vbgn.gradle:ci-detect-plugin:0.5.0"
+    implementation 'be.vbgn.gradle:ci-detect-plugin:0.5.0'
 }
 
 gradlePlugin {

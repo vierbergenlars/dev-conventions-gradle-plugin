@@ -1,27 +1,24 @@
 plugins {
-    id "jacoco"
-    id "be.vbgn.dev-conventions"
+    id 'jacoco'
+    id 'be.vbgn.dev-conventions'
 }
 
-task test(type: Test) {
-    testClassesDirs = files()
-
-}
-
-
-task integrationTest(type: Test) {
+tasks.register('test', Test) {
     testClassesDirs = files()
 }
 
+tasks.register('integrationTest', Test) {
+    testClassesDirs = files()
+}
 
-jacocoTestReport {
+tasks.named('jacocoTestReport') {
     doLast {
-        assert jacocoTestReport.executionData.size() == 1
+        assert executionData.files.size() == 1
     }
 }
 
-jacocoIntegrationTestReport {
+tasks.named('jacocoIntegrationTestReport') {
     doLast {
-        assert jacocoIntegrationTestReport.executionData.size() == 1
+        assert executionData.files.size() == 1
     }
 }

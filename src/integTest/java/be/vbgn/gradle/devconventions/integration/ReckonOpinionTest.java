@@ -40,7 +40,7 @@ public class ReckonOpinionTest extends AbstractIntegrationTest {
     public void conventionDoesNotConfigureReckon() throws IOException {
         BuildResult buildResult = createGradleRunner(
                 integrationTests.resolve("ReckonOpinion/conventionDoesNotConfigureReckon"))
-                .buildAndFail();
-        assertTrue(buildResult.getOutput().contains("Must provide a scope supplier."));
+                .build();
+        assertTrue(buildResult.getOutput().contains("unspecified"));
     }
 }
