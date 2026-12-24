@@ -1,25 +1,18 @@
-import java.util.stream.Collectors
-
 plugins {
     id 'groovy'
-    id 'java-gradle-plugin'
     id 'jacoco'
-    id 'maven-publish'
-    id 'org.ajoberstar.reckon' version '0.13.2'
+    id 'jvm-test-suite'
     id 'org.sonarqube' version '7.6.0.18749'
-    id "com.gradle.plugin-publish" version "0.21.0"
-    id 'nebula.integtest' version '9.6.3'
-    id 'be.vbgn.dev-conventions.opinion' version '0.5.3'
+    id 'com.gradle.plugin-publish' version '2.2.1'
     id 'be.vbgn.ci-detect' version '0.5.0'
 }
 
-group 'be.vbgn.gradle'
+group = 'be.vbgn.gradle'
 
-sourceCompatibility = 1.8
-
-compileIntegTestJava {
-    sourceCompatibility = 11
-    targetCompatibility = 11
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
 }
 
 repositories {
@@ -28,49 +21,83 @@ repositories {
 }
 
 configurations {
-    integTestAdditionalPlugins
+    integTestAdditionalPlugins {
+        canBeConsumed = false
+        canBeResolved = true
+    }
 }
 
 dependencies {
-    testImplementation 'junit:junit:4.13.2'
-    integTestAdditionalPlugins project(":fake-ci-detect")
-    integTestImplementation "junit:junit:4.13.2"
-    integTestImplementation "commons-io:commons-io:2.11.0"
+    integTestAdditionalPlugins project(':fake-ci-detect')
+}
+
+testing {
+    suites {
+        test {
+            useJUnit('4.13.2')
+            dependencies {
+                implementation gradleApi()
+                implementation localGroovy()
+            }
+        }
+
+        integTest(JvmTestSuite) {
+            useJUnit('4.13.2')
+
+            dependencies {
+                implementation project()
+                implementation 'commons-io:commons-io:2.14.0'
+            }
+
+            targets {
+                all {
+                    testTask.configure {
+                        shouldRunAfter(test)
+                        dependsOn(configurations.integTestAdditionalPlugins)
+
+                        // Capture files outside doFirst for Configuration Cache safety
+                        def additionalPlugins = configurations.integTestAdditionalPlugins.incoming.files
+                        inputs.files(additionalPlugins)
+                                .withPropertyName('additionalPluginClasspath')
+                                .withPathSensitivity(PathSensitivity.RELATIVE)
+
+                        doFirst {
+                            systemProperty(
+                                    'be.vbgn.gradle.devconventions.integration.additionalPluginClasspath',
+                                    additionalPlugins.files.collect { it.path }.join(File.pathSeparator)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn(testing.suites.integTest)
 }
 
 gradlePlugin {
+    website = 'https://github.com/vierbergenlars/dev-conventions-gradle-plugin'
+    vcsUrl = 'https://github.com/vierbergenlars/dev-conventions-gradle-plugin'
+
     plugins {
         devConventions {
             id = 'be.vbgn.dev-conventions'
+            displayName = 'Development conventions'
+            description = 'A gradle plugin that automatically applies development conventions and/or opinions based on the plugins that are applied to your project'
+            tags.set(['convention', 'integration'])
             implementationClass = 'be.vbgn.gradle.devconventions.DevConventionsPlugin'
         }
         devOpinions {
             id = 'be.vbgn.dev-conventions.opinion'
+            displayName = 'Opinionated development conventions'
+            description = 'A gradle plugin that automatically applies development conventions and/or opinions based on the plugins that are applied to your project'
+            tags.set(['convention', 'integration'])
             implementationClass = 'be.vbgn.gradle.devconventions.DevOpinionsPlugin'
         }
     }
+
     testSourceSets(sourceSets.integTest)
 }
-
-integrationTest {
-    dependsOn(configurations.integTestAdditionalPlugins)
-    doFirst {
-        systemProperty("be.vbgn.gradle.devconventions.integration.additionalPluginClasspath", configurations.integTestAdditionalPlugins.files.stream().map({ f -> f.path }).collect(Collectors.joining(":")))
-    }
-}
-
-pluginBundle {
-    vcsUrl = "https://github.com/vierbergenlars/dev-conventions-gradle-plugin"
-    website = vcsUrl
-    description = "A gradle plugin that automatically applies development conventions and/or opinions based on the plugins that are applied to your project"
-    tags = ["convention", "integration"]
-    plugins {
-        devConventions {
-            displayName = "Development conventions"
-        }
-        devOpinions {
-            displayName = "Opinitionated development conventions"
-        }
-    }
-}
-

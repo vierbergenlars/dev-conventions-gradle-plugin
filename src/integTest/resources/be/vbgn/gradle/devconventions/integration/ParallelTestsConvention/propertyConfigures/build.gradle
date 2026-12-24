@@ -1,14 +1,14 @@
 plugins {
-    id "base"
-    id "be.vbgn.dev-conventions"
-    id "java"
+    id 'base'
+    id 'be.vbgn.dev-conventions'
+    id 'java'
 }
 
-task additionalTest(type: Test) {
+tasks.register('additionalTest', Test) {
     testClassesDirs = files()
 }
 
 afterEvaluate {
-    assert tasks.test.maxParallelForks == 123
-    assert tasks.additionalTest.maxParallelForks == 123
+    assert tasks.named('test').get().maxParallelForks == 123
+    assert tasks.named('additionalTest').get().maxParallelForks == 123
 }

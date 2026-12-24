@@ -1,18 +1,21 @@
 plugins {
-    id "lifecycle-base"
-    id "org.ajoberstar.reckon" version "0.13.2"
-    id "be.vbgn.dev-conventions.opinion"
+    id 'lifecycle-base'
+    id 'org.ajoberstar.reckon' version '1.0.0'
+    id 'be.vbgn.dev-conventions.opinion'
 }
 
-// Reckon is not configured in the build, but is configured by the plugin
-// If it was not configured, it would have thrown an exception that would have failed the build
-println(project.version)
+// Reckon 1.0 requires a default inferred scope, which the opinion does not set.
+reckon {
+    defaultInferredScope = 'patch'
+}
 
-reckonTagCreate {
-    onlyIf({ false })
+// Accessing Reckon's version directly fails if its required configuration is missing.
+println(reckon.version.get())
+
+tasks.named('reckonTagCreate') {
+    onlyIf { false }
 }
 
 gradle.taskGraph.whenReady { graph ->
-    assert graph.hasTask(check)
+    assert graph.hasTask(':check')
 }
-

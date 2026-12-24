@@ -1,21 +1,20 @@
 plugins {
-    id "jacoco"
-    id "be.vbgn.dev-conventions"
-    id "java-library"
+    id 'jacoco'
+    id 'be.vbgn.dev-conventions'
+    id 'java-library'
 }
 
-task integrationTest(type: Test) {
+tasks.register('integrationTest', Test) {
 }
 
-
-jacocoTestReport {
+tasks.named('jacocoTestReport') {
     doLast {
-        assert jacocoTestReport.executionData.size() == 1
+        assert executionData.files.size() == 1
     }
 }
 
-jacocoIntegrationTestReport {
+tasks.named('jacocoIntegrationTestReport') {
     doLast {
-        assert jacocoIntegrationTestReport.executionData.size() == 1
+        assert executionData.files.size() == 1
     }
 }

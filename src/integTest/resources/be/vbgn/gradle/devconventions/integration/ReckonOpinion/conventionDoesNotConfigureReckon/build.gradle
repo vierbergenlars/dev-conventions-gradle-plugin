@@ -1,8 +1,7 @@
 plugins {
-    id "org.ajoberstar.reckon" version "0.13.2"
-    id "be.vbgn.dev-conventions"
+    id 'org.ajoberstar.reckon' version '1.0.0'
+    id 'be.vbgn.dev-conventions'
 }
 
-// Reckon is not configured here and is not configured by the plugin
-// Reckon will throw an exception when it is not configured
-println(project.version)
+// Access Reckon's version directly so missing configuration fails the build.
+println(reckon.version.get())

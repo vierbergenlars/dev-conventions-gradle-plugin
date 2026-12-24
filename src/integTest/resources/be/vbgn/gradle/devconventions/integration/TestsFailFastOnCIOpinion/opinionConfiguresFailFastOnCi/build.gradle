@@ -1,9 +1,8 @@
 plugins {
-    id "java"
-    id "be.vbgn.dev-conventions.integration.fake-ci-detect"
-    id "be.vbgn.ci-detect"
-    id "be.vbgn.dev-conventions.opinion"
+    id 'java'
+    id 'be.vbgn.dev-conventions.integration.fake-ci-detect'
+    id 'be.vbgn.ci-detect'
+    id 'be.vbgn.dev-conventions.opinion'
 }
 
-assert test.failFast == true
-
+assert tasks.named('test').get().failFast == true

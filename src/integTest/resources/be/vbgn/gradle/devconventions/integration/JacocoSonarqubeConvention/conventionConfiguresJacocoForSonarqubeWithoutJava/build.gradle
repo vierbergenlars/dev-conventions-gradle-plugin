@@ -1,9 +1,9 @@
 plugins {
-    id "jacoco"
-    id "org.sonarqube" version "3.0"
-    id "be.vbgn.dev-conventions"
+    id 'jacoco'
+    id 'org.sonarqube' version '7.6.0.18749'
+    id 'be.vbgn.dev-conventions'
 }
 
-tasks.sonarqube {
-    onlyIf({ false })
+tasks.named('sonarqube') {
+    onlyIf { false }
 }
