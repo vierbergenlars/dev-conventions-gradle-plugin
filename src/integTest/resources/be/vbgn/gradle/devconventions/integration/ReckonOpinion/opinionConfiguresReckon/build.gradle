@@ -4,9 +4,13 @@ plugins {
     id 'be.vbgn.dev-conventions.opinion'
 }
 
-// Reckon is configured by the opinion plugin, not explicitly in this build.
-// Without that configuration, Reckon would throw an exception and fail the build.
-println(project.version)
+// Reckon 1.0 requires a default inferred scope, which the opinion does not set.
+reckon {
+    defaultInferredScope = 'patch'
+}
+
+// Accessing Reckon's version directly fails if its required configuration is missing.
+println(reckon.version.get())
 
 tasks.named('reckonTagCreate') {
     onlyIf { false }
